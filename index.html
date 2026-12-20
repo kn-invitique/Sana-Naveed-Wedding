@@ -3695,6 +3695,67 @@ footer {
 
 
 
+
+<style id="ROYAL_NIKAH_SCRATCH_STYLE">
+#celebration .nikah-scratch-grid {
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:16px !important;
+  width:100%;
+}
+#celebration .nikah-scratch-card {
+  position:relative;
+  min-height:145px;
+  overflow:hidden;
+  isolation:isolate;
+  border:1px solid rgba(202,163,83,.65);
+  border-radius:13px;
+  background:
+    radial-gradient(ellipse at top,rgba(218,180,104,.16),transparent 65%),
+    linear-gradient(145deg,#211a0d,#090806 75%);
+  box-shadow:inset 0 0 22px rgba(201,158,72,.10),0 8px 22px rgba(0,0,0,.22);
+}
+#celebration .nikah-reveal-content {
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  gap:13px;
+  padding:15px 9px;
+  text-align:center;
+}
+#celebration .nikah-reveal-content span {
+  color:#c49a4b;
+  font:11px Georgia,serif;
+  letter-spacing:2px;
+}
+#celebration .nikah-reveal-content strong {
+  color:#f0d49a;
+  font: bold clamp(15px,3.5vw,20px) Georgia,serif;
+  line-height:1.35;
+}
+#celebration .nikah-scratch-layer {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  display:block;
+  touch-action:none;
+  cursor:crosshair;
+  z-index:2;
+}
+#celebration .nikah-scratch-card.revealed .nikah-scratch-layer {
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .8s ease;
+}
+@media(max-width:360px) {
+  #celebration .nikah-scratch-grid {gap:10px !important;}
+  #celebration .nikah-scratch-card {min-height:130px;}
+}
+</style>
 </head>
 
 <body class="locked">
@@ -3830,32 +3891,26 @@ footer {
     </p>
     <div class="mughal-rule"><span>❖</span></div>
   </div>
-  <div class="royal-details">
-    <div class="royal-detail">
-      <div class="detail-icon">✧</div>
-      <div class="detail-label">THE OCCASION</div>
-      <div class="detail-value">Nikah Ceremony</div>
-      <div class="detail-decoration">━━━━ ✦ ━━━━</div>
-    </div>
-    <div class="royal-detail">
-      <div class="detail-icon">☾</div>
-      <div class="detail-label">THE DATE</div>
-      <div class="detail-value">20 December 2027</div>
-      <div class="detail-decoration">━━━━ ✦ ━━━━</div>
-    </div>
-    <div class="royal-detail">
-      <div class="detail-icon">◷</div>
-      <div class="detail-label">THE TIME</div>
-      <div class="detail-value">11:00 AM</div>
-      <div class="detail-decoration">━━━━ ✦ ━━━━</div>
-    </div>
-    <div class="royal-detail">
-      <div class="detail-icon">⌖</div>
-      <div class="detail-label">THE VENUE</div>
-      <div class="detail-value">Navi Mumbai</div>
-      <div class="detail-decoration">━━━━ ✦ ━━━━</div>
-    </div>
+  
+<div class="royal-details nikah-scratch-grid">
+  <div class="nikah-scratch-card">
+    <div class="nikah-reveal-content"><span>✧ THE OCCASION ✧</span><strong>Nikah Ceremony</strong></div>
+    <canvas class="nikah-scratch-layer" aria-label="Scratch to reveal the occasion"></canvas>
   </div>
+  <div class="nikah-scratch-card">
+    <div class="nikah-reveal-content"><span>✧ THE DATE ✧</span><strong>20 December 2027</strong></div>
+    <canvas class="nikah-scratch-layer" aria-label="Scratch to reveal the date"></canvas>
+  </div>
+  <div class="nikah-scratch-card">
+    <div class="nikah-reveal-content"><span>✧ THE TIME ✧</span><strong>11:00 AM</strong></div>
+    <canvas class="nikah-scratch-layer" aria-label="Scratch to reveal the time"></canvas>
+  </div>
+  <div class="nikah-scratch-card">
+    <div class="nikah-reveal-content"><span>✧ THE VENUE ✧</span><strong>Navi Mumbai</strong></div>
+    <canvas class="nikah-scratch-layer" aria-label="Scratch to reveal the venue"></canvas>
+  </div>
+</div>
+
   <p class="occasion-closing">
     Your presence and duas will make our celebration even more special.
   </p>
@@ -4580,5 +4635,115 @@ if ("IntersectionObserver" in window) {
 })();
 </script>
 
+
+<script id="ROYAL_NIKAH_SCRATCH_SCRIPT">
+(function(){
+  function setup(){
+    document.querySelectorAll('#celebration .nikah-scratch-card').forEach(function(card){
+      if(card.dataset.scratchReady) return;
+      card.dataset.scratchReady = '1';
+      const canvas = card.querySelector('canvas');
+      const ctx = canvas.getContext('2d');
+      let drawing = false, last = null, revealed = false;
+
+      function paint(){
+        if(revealed) return;
+        const rect = card.getBoundingClientRect();
+        if(!rect.width || !rect.height) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(rect.width*dpr);
+        canvas.height = Math.round(rect.height*dpr);
+        canvas.style.width = rect.width+'px';
+        canvas.style.height = rect.height+'px';
+        ctx.setTransform(dpr,0,0,dpr,0,0);
+
+        const g = ctx.createLinearGradient(0,0,rect.width,rect.height);
+        g.addColorStop(0,'#9b7435');
+        g.addColorStop(.28,'#e4c47d');
+        g.addColorStop(.52,'#9b7131');
+        g.addColorStop(.78,'#d5b46d');
+        g.addColorStop(1,'#74501f');
+        ctx.globalCompositeOperation='source-over';
+        ctx.fillStyle=g;
+        ctx.fillRect(0,0,rect.width,rect.height);
+
+        ctx.strokeStyle='rgba(255,235,183,.24)';
+        ctx.lineWidth=1;
+        for(let x=-rect.height;x<rect.width;x+=17){
+          ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x+rect.height,rect.height);ctx.stroke();
+        }
+
+        ctx.strokeStyle='rgba(77,48,13,.48)';
+        ctx.lineWidth=1;
+        ctx.strokeRect(8,8,rect.width-16,rect.height-16);
+
+        ctx.textAlign='center';
+        ctx.fillStyle='#38250c';
+        ctx.font='22px Georgia';
+        ctx.fillText('✧',rect.width/2,rect.height/2-17);
+        ctx.font='bold 11px Georgia';
+        ctx.fillText('SCRATCH TO REVEAL',rect.width/2,rect.height/2+10);
+        ctx.font='17px Georgia';
+        ctx.fillText('✧',rect.width/2,rect.height/2+35);
+      }
+
+      function point(e){
+        const r=canvas.getBoundingClientRect();
+        return {x:e.clientX-r.left,y:e.clientY-r.top};
+      }
+      function scratch(e){
+        if(!drawing || revealed) return;
+        const p=point(e);
+        ctx.globalCompositeOperation='destination-out';
+        ctx.lineWidth=39;
+        ctx.lineCap='round';
+        ctx.lineJoin='round';
+        ctx.beginPath();
+        if(last){ctx.moveTo(last.x,last.y);}else{ctx.moveTo(p.x,p.y);}
+        ctx.lineTo(p.x,p.y);
+        ctx.stroke();
+        last=p;
+      }
+      function checkReveal(){
+        if(revealed) return;
+        const w=canvas.width,h=canvas.height;
+        try{
+          const data=ctx.getImageData(0,0,w,h).data;
+          let clear=0,total=0;
+          const step= Math.max(4,Math.floor(Math.min(w,h)/90))*4;
+          for(let i=3;i<data.length;i+=step){
+            total++;
+            if(data[i]<80) clear++;
+          }
+          if(total && clear/total>.38){
+            revealed=true;
+            card.classList.add('revealed');
+          }
+        }catch(e){}
+      }
+
+      canvas.addEventListener('pointerdown',function(e){
+        if(revealed)return;
+        drawing=true;last=null;
+        canvas.setPointerCapture(e.pointerId);
+        scratch(e);
+      });
+      canvas.addEventListener('pointermove',scratch);
+      function finish(){if(!drawing)return;drawing=false;last=null;checkReveal();}
+      canvas.addEventListener('pointerup',finish);
+      canvas.addEventListener('pointercancel',finish);
+      paint();
+      if('ResizeObserver' in window){
+        new ResizeObserver(function(){if(!revealed)paint();}).observe(card);
+      }else{
+        window.addEventListener('resize',function(){if(!revealed)paint();});
+      }
+    });
+  }
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded',setup);
+  }else{setup();}
+})();
+</script>
 </body>
 </html>
