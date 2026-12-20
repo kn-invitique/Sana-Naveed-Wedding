@@ -4546,23 +4546,37 @@ if ("IntersectionObserver" in window) {
   let started = false;
 
   async function startMusic(){
-    if(started) return;
+    if(started || document.hidden || !document.hasFocus()) return;
     try {
       await audio.play();
       started = true;
-      document.removeEventListener("click",startMusic,true);
-      document.removeEventListener("touchstart",startMusic,true);
-    } catch(e) {
-      // Browser autoplay restriction: wait for guest interaction.
-    }
+      document.removeEventListener("click", startMusic, true);
+      document.removeEventListener("touchstart", startMusic, true);
+    } catch(e) {}
   }
 
-  // Attempt automatic playback on opening.
-  startMusic();
+  function stopMusic(){
+    audio.pause();
+  }
 
-  // If autoplay is blocked, the envelope tap starts the song.
-  document.addEventListener("click",startMusic,true);
-  document.addEventListener("touchstart",startMusic,true);
+  function resumeMusic(){
+    if(!started || document.hidden || !document.hasFocus()) return;
+    if(audio.paused) audio.play().catch(function(){});
+  }
+
+  document.addEventListener("click", startMusic, true);
+  document.addEventListener("touchstart", startMusic, true);
+
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden) stopMusic();
+    else resumeMusic();
+  });
+
+  window.addEventListener("blur", stopMusic);
+  window.addEventListener("focus", resumeMusic);
+  window.addEventListener("pagehide", stopMusic);
+  window.addEventListener("beforeunload", stopMusic);
+  document.addEventListener("freeze", stopMusic);
 })();
 </script>
 
